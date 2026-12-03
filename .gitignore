@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
 data/*.db
+!data/word_search.db
 data/*.db-*
 data/*.sqlite

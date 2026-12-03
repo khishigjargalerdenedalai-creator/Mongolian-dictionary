@@ -2,9 +2,8 @@
 
 Хоёр толийн OCR текстээс галигаар үг хайх локал вэб систем.
 
-> **Repo-д OCR DB ороогүй.** Толь бичгийн OCR текст нь эрхийн асуудалтай тул
-> `data/word_search.db`-г GitHub-д байршуулаагүй. Доорх заавраар локал OCR-оос
-> өөрөө үүсгэнэ.
+> **Repo-д OCR DB орсон.** `data/word_search.db` (~40MB) нь хоёр толийн OCR
+> текстээс үүссэн SQLite сан. Толь бичгийн эх эрхийг хүндэтгэнэ үү.
 
 ## Ажиллуулах
 
@@ -50,7 +49,7 @@ python app.py
 
 ## Дахин DB үүсгэх
 
-Repo-д OCR DB (`data/word_search.db`) ороогүй. Эхлээд локал OCR фолдеруудаа зааж DB үүсгэнэ:
+`data/word_search.db` repo-д орсон тул шууд ажиллана. OCR-оос дахин үүсгэх бол:
 
 ```bat
 set NORJIN_OCR_DIR=C:\path\to\norjin_ocr
@@ -74,7 +73,7 @@ python app.py
 ## Файлууд
 
 - `app.py` — Flask сервер, хайлт, PDF хуудасны зураг
-- `translit.py` — галиг/OCR хувилбар, үндэс, snippet
+- `translit.py` — галиг/OCR хувилбар, үндэс, байршил
 - `build_db.py` — SQLite DB builder
 - `data/word_search.db` — бэлэн хайлтын сан
 - `templates/` — HTML
