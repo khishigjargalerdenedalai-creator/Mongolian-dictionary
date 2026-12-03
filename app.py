@@ -130,6 +130,22 @@ def search(q, source=None, limit=80):
     return out[:limit], base
 
 
+@app.after_request
+def no_cache_html(response):
+    # Vercel/CDN дээр хуучин 500 хуудас кэшлэгдэхээс сэргийлнэ.
+    if response.mimetype in ("text/html", "application/json"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
+@app.route("/health")
+def health():
+    conn = connect()
+    pages = conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0]
+    conn.close()
+    return jsonify(ok=True, pages=pages)
+
+
 @app.route("/")
 def index():
     q = request.args.get("q", "").strip()
