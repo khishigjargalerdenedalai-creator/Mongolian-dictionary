@@ -57,13 +57,7 @@ set YZ_OCR_DIR=C:\path\to\yz_band
 python build_db.py
 ```
 
-Эсвэл `build_db.py` доторх анхдагч замыг солино. PDF замыг мөн орчны хувьсагчаар:
-
-```bat
-set NORJIN_PDF=D:\Books\toli\Ц.Норжин Монгол хэлний толь.pdf
-set YZ_PDF=D:\Books\toli\Yazguuriin toli.pdf
-python app.py
-```
+Эсвэл `build_db.py` доторх анхдагч замыг солино.
 
 Анхдагч замууд:
 
@@ -83,12 +77,12 @@ python app.py
 
 - Vercel Flask-ийг `app.py`-аас автоматаар танина; `vercel.json` шаардлагагүй.
 - `data/word_search.db` repo-д байгаа тул хайлт ажиллана.
-- `data/norjin_compressed.pdf`, `data/yaz_compressed.pdf` нь 1-bit Group4
-  шахсан PDF. Vercel дээр хуудасны зураг үүнээс render хийнэ.
-- `public/norjin.pdf`, `public/yaz.pdf` нь шууд татах хуулбар.
+- `public/norjin.pdf`, `public/yaz.pdf` нь 1-bit Group4 шахсан PDF.
+  Хуудасны зургийг browser дээр PDF.js-ээр render хийнэ; PDF-ийг мөн татаж болно.
+- `public/static/pdfjs/` дотор PDF.js байна.
 - Статик CSS-ийг Vercel-д зориулж `public/static/style.css`-д давхар хадгалсан.
 - 500 алдаа гарвал Vercel Project → Deployments → Functions logs-оос
-  `sqlite3`, `DB`, `PyMuPDF` гэсэн мөрүүдийг шалгана.
+  `sqlite3`, `DB` гэсэн мөрүүдийг шалгана.
 
 ## PDF шахалт
 

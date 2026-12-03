@@ -11,18 +11,18 @@ from PIL import Image
 import img2pdf
 
 ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "data"
+OUT = ROOT / "public"
 OUT.mkdir(exist_ok=True)
 
 JOBS = [
     {
         "src": r"D:\Books\toli\Ц.Норжин Монгол хэлний толь.pdf",
-        "dst": OUT / "norjin_compressed.pdf",
+        "dst": OUT / "norjin.pdf",
         "dpi": 160,
     },
     {
         "src": r"D:\Books\toli\Yazguuriin toli.pdf",
-        "dst": OUT / "yaz_compressed.pdf",
+        "dst": OUT / "yaz.pdf",
         "dpi": 200,
     },
 ]

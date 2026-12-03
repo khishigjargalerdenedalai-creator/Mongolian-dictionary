@@ -1,23 +1,12 @@
 import os, sqlite3
-from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
-from flask import Flask, request, render_template, abort, Response, jsonify, url_for, send_file
-
-try:
-    import fitz
-except Exception:
-    fitz = None
-
+from flask import Flask, request, render_template, abort, jsonify, url_for, send_file
 from translit import normalize, variants, roots, headword_hits
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / "data" / "word_search.db"
 
-PDFS = {
-    "norjin": os.environ.get("NORJIN_PDF", str(ROOT / "data" / "norjin_compressed.pdf")),
-    "yaz": os.environ.get("YZ_PDF", str(ROOT / "data" / "yaz_compressed.pdf")),
-}
 SOURCE_NAMES = {
     "norjin": "Ц.Норжин — Монгол хэлний толь",
     "yaz": "С.Чойжилжав — Монгол үгсийн язгуурын толь",
@@ -168,7 +157,7 @@ def index():
 
 @app.route("/page/<source>/<int:page>")
 def page_view(source, page):
-    if source not in PDFS:
+    if source not in SOURCE_NAMES:
         abort(404)
     conn = connect()
     row = conn.execute(
@@ -178,40 +167,14 @@ def page_view(source, page):
     conn.close()
     if not row:
         abort(404)
-    has_image = fitz is not None and os.path.exists(PDFS.get(source, ""))
     has_pdf = os.path.exists(ROOT / "public" / f"{source}.pdf")
     return render_template(
         "page.html", row=row, source=source,
         source_name=SOURCE_NAMES[source],
-        image_url=url_for("page_image", source=source, page=page),
-        has_image=has_image, has_pdf=has_pdf,
+        pdf_url=f"/{source}.pdf",
+        has_pdf=has_pdf,
         q=request.args.get("q", ""), meta=meta,
     )
-
-
-@lru_cache(maxsize=48)
-def render_page_png(source, page, dpi=130):
-    if fitz is None:
-        raise RuntimeError("PyMuPDF байхгүй")
-    pdf = PDFS[source]
-    doc = fitz.open(pdf)
-    try:
-        p = doc[page - 1]
-        pix = p.get_pixmap(dpi=dpi, alpha=False)
-        return pix.tobytes("png")
-    finally:
-        doc.close()
-
-
-@app.route("/page_image/<source>/<int:page>.png")
-def page_image(source, page):
-    if source not in PDFS:
-        abort(404)
-    try:
-        data = render_page_png(source, page)
-    except Exception:
-        abort(404)
-    return Response(data, mimetype="image/png", headers={"Cache-Control": "max-age=86400"})
 
 
 @app.route("/norjin.pdf")
