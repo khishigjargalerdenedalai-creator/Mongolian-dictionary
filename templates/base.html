@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Монгол үгийн хайлт{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">ᠮ</span>
+        <span>
+          <strong>Монгол үгийн хайлт</strong>
+          <small>Норжин · Язгуурын толь · OCR</small>
+        </span>
+      </a>
+      <form class="search" action="{{ url_for('index') }}" method="get">
+        <input name="q" value="{{ q or '' }}" placeholder="Галигаар хайх: ǰanggi, mösiyeküi, qadangγadqa…" autofocus>
+        <select name="source" aria-label="Толь сонгох">
+          <option value="" {% if not source %}selected{% endif %}>Бүх толь</option>
+          <option value="norjin" {% if source == 'norjin' %}selected{% endif %}>Норжин</option>
+          <option value="yaz" {% if source == 'yaz' %}selected{% endif %}>Язгуурын</option>
+        </select>
+        <button type="submit">Хайх</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap foot">
+    {% set m = meta|default({}) %}
+    <span>Локал хайлтын систем · OCR текстүүдээс үүсгэсэн</span>
+    <span>Норжин {{ m.get('norjin_pages', '—') }} хуудас · Язгуурын {{ m.get('yaz_pages', '—') }} хуудас</span>
+  </footer>
+</body>
+</html>

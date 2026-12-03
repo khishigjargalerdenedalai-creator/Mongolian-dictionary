@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}PDF {{ row['page_pdf'] }} · {{ source_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <span class="eyebrow">{{ source_name }}</span>
+    <h1>PDF хуудас {{ row['page_pdf'] }}{% if row['page_printed'] %} · хэвлэмэл {{ row['page_printed'] }}{% endif %}</h1>
+  </div>
+  <a class="button" href="{{ url_for('index', q=q) if q else url_for('index') }}">← Хайлт руу буцах</a>
+</section>
+
+<div class="page-grid">
+  <div class="page-image">
+    <img src="{{ image_url }}" alt="PDF хуудас {{ row['page_pdf'] }}">
+  </div>
+  <div class="page-text">
+    <h2>Хуудасны мэдээлэл</h2>
+    <dl class="page-meta">
+      <dt>Толь</dt><dd>{{ source_name }}</dd>
+      <dt>PDF хуудас</dt><dd>{{ row['page_pdf'] }}</dd>
+      <dt>Хэвлэмэл</dt><dd>{{ row['page_printed'] or '—' }}</dd>
+    </dl>
+    <details class="ocr-details">
+      <summary>OCR текст (шалгах)</summary>
+      <pre>{{ row['text'] }}</pre>
+    </details>
+  </div>
+</div>
+{% endblock %}

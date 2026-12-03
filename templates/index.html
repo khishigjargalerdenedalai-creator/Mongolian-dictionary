@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ q or 'Монгол үгийн хайлт' }}{% endblock %}
+{% block content %}
+
+{% if not q %}
+<section class="hero">
+  <h1>Хоёр толийг нэг дор хайх</h1>
+  <p>
+    Ц.Норжин “Монгол хэлний толь” болон С.Чойжилжав “Монгол үгсийн язгуурын толь”-ийн
+    OCR текстийг галигийн хувилбаруудтай нэгтгэсэн хайлт. Зөвхөн үгийн байршил,
+    PDF/хэвлэмэл хуудасны дугаар, PDF хуудасны зургийг шууд харна.
+  </p>
+  <div class="stats">
+    <div><b>{{ meta.get('norjin_pages', '—') }}</b><span>Норжин хуудас</span></div>
+    <div><b>{{ meta.get('yaz_pages', '—') }}</b><span>Язгуурын хуудас</span></div>
+    <div><b>{{ meta.get('pages_total', '—') }}</b><span>Нийт OCR хуудас</span></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Хэрхэн хайх вэ</h2>
+  <p>
+    Үгээ <b>судлаачдын галигаар</b> бичнэ. OCR-ийн <code>q/k</code>, <code>γ/g</code>,
+    <code>č/c</code>, <code>ǰ/j/z</code>, <code>ö/o</code>, <code>ü/u</code> хувилбаруудыг
+    систем автоматаар туршина.
+  </p>
+  <div class="chips">
+    <a href="{{ url_for('index', q='ǰanggi') }}">ǰanggi</a>
+    <a href="{{ url_for('index', q='mösiyeküi') }}">mösiyeküi</a>
+    <a href="{{ url_for('index', q='qadangγadqa') }}">qadangγadqa</a>
+    <a href="{{ url_for('index', q='čikir') }}">čikir</a>
+    <a href="{{ url_for('index', q='toniluγči') }}">toniluγči</a>
+    <a href="{{ url_for('index', q='kegürge') }}">kegürge</a>
+  </div>
+</section>
+
+<section class="panel grid2">
+  <div>
+    <h2>Галигийн харьцаа</h2>
+    <table class="map">
+      <tr><th>Судлаачид</th><th>OCR / тольд</th><th>Жишээ</th></tr>
+      <tr><td>q, k</td><td>h, k, q</td><td>qadangγadqa → hadanggatai</td></tr>
+      <tr><td>γ, g</td><td>g, gh</td><td>moquliγ → mohulig</td></tr>
+      <tr><td>č</td><td>c, ch</td><td>čikir → cihir</td></tr>
+      <tr><td>ǰ</td><td>j, z</td><td>ǰanggi → janggi</td></tr>
+      <tr><td>ö, ü</td><td>o, u</td><td>mösiyeküi → mosiyekui</td></tr>
+      <tr><td>š</td><td>s, sh</td><td>šuun → shuun</td></tr>
+    </table>
+  </div>
+  <div>
+    <h2>Юу хайж байна вэ</h2>
+    <ul class="notes">
+      <li><b>Бүтэн үг</b> — OCR-д яг таарсан.</li>
+      <li><b>Үндэс</b> — нөхцөл хасч үндсийг хайсан.</li>
+      <li><b>Ойролцоо</b> — OCR-ийн үсгийн алдаа/хуваагдлыг тооцсон.</li>
+      <li>Хуудасны дугаар нь <b>PDF хуудас</b>; хэвлэмэл хуудас мөн харуулна.</li>
+      <li>OCR нь скан чанараас шалтгаалж алдаатай тул үр дүнг PDF дээр баталгаажуулна.</li>
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+{% if q %}
+<section class="results-head">
+  <div>
+    <span class="eyebrow">Хайлт</span>
+    <h1>“{{ q }}”</h1>
+    <p class="muted">
+      {% if base %}Нормалжсан түлхүүр: <code>{{ base }}</code> · {% endif %}
+      {{ results|length }} илэрц
+      {% if source %} · {{ source_names.get(source, source) }}{% endif %}
+    </p>
+    <p class="muted small">Зөвхөн үгийн байршил. OCR тайлбарыг хуудас дээрээс харна.</p>
+  </div>
+  {% if results %}
+  <a class="button" href="{{ url_for('index', q=q) }}">Бүх толиор хайх</a>
+  {% endif %}
+</section>
+
+{% if not results %}
+<div class="empty">
+  <h2>Илэрц олдсонгүй</h2>
+  <p>
+    Галигийн өөр хувилбараар туршаад үзээрэй: <code>ǰ</code> → <code>j/z</code>,
+    <code>č</code> → <code>c/ch</code>, <code>γ</code> → <code>g/gh</code>,
+    <code>q</code> → <code>k/h</code>. Мөн үгийн үндсийг богиносгож хайж болно.
+  </p>
+</div>
+{% endif %}
+
+{% for src in ['norjin', 'yaz'] %}
+  {% if grouped.get(src) %}
+  <section class="source-block">
+    <div class="source-head">
+      <h2>{{ source_names[src] }}</h2>
+      <span class="badge">{{ grouped[src]|length }} илэрц</span>
+    </div>
+    <div class="hits-wrap">
+      <table class="hits">
+        <thead>
+          <tr>
+            <th>PDF хуудас</th>
+            <th>Хэвлэмэл</th>
+            <th>Төрөл</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in grouped[src] %}
+          <tr>
+            <td><a class="page-link" href="{{ url_for('page_view', source=r.source, page=r.page_pdf, q=q) }}">PDF {{ r.page_pdf }}</a></td>
+            <td>{{ r.page_printed or '—' }}</td>
+            <td><span class="kind">{{ r.kind }}</span></td>
+            <td class="right"><a class="mini" href="{{ url_for('page_view', source=r.source, page=r.page_pdf, q=q) }}">Хуудас харах →</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+{% endfor %}
+{% endif %}
+
+{% endblock %}
