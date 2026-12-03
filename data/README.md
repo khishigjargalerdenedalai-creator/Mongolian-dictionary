@@ -5,8 +5,9 @@
 - Ts. Norjin, *Mongolian Dictionary*
 - S. Chojiljav, *Dictionary of Mongolian Word Roots*
 
-The compressed, downloadable PDFs are in `public/norjin.pdf` and
-`public/yaz.pdf`. The web app renders pages from them with PDF.js.
+The compressed PDFs are kept as GitHub release assets (`pdf-v1`) and are not
+committed to the source tree. Vercel proxies range requests to them for the
+PDF.js page viewer.
 
 Please respect the rights of the original dictionary publishers.
 

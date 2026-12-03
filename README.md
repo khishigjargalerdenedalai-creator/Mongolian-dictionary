@@ -77,8 +77,10 @@ python build_db.py
 
 - Vercel Flask-ийг `app.py`-аас автоматаар танина; `vercel.json` шаардлагагүй.
 - `data/word_search.db` repo-д байгаа тул хайлт ажиллана.
-- `public/norjin.pdf`, `public/yaz.pdf` нь 1-bit Group4 шахсан PDF.
-  Хуудасны зургийг browser дээр PDF.js-ээр render хийнэ; PDF-ийг мөн татаж болно.
+- `public/norjin.pdf`, `public/yaz.pdf` нь локал 1-bit Group4 шахсан PDF.
+  Repo-д ороогүй; GitHub release `pdf-v1` дээр байрлана.
+- Vercel дээр `/pdf/norjin`, `/pdf/yaz` нь release asset-аас Range-аар
+  дамжуулж, PDF.js хуудасны зургийг browser дээр render хийнэ.
 - `public/static/pdfjs/` дотор PDF.js байна.
 - Статик CSS-ийг Vercel-д зориулж `public/static/style.css`-д давхар хадгалсан.
 - 500 алдаа гарвал Vercel Project → Deployments → Functions logs-оос

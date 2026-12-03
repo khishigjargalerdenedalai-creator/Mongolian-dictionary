@@ -8,7 +8,7 @@
   </div>
   <div class="page-actions">
     {% if has_pdf %}
-      <a class="button" href="{{ pdf_url }}" download>PDF татах</a>
+      <a class="button" href="{{ download_url }}" target="_blank" rel="noopener">PDF татах</a>
     {% endif %}
     <a class="button" id="download-image" href="#" download="page-{{ row['page_pdf'] }}.png" hidden>Зураг татах</a>
     <a class="button" href="{{ url_for('index', q=q) if q else url_for('index') }}">← Хайлт руу буцах</a>

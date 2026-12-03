@@ -1,7 +1,7 @@
-import os, sqlite3
+import os, sqlite3, urllib.request
 from pathlib import Path
 from urllib.parse import quote
-from flask import Flask, request, render_template, abort, jsonify, url_for, send_file
+from flask import Flask, request, render_template, abort, jsonify, url_for, send_file, Response, stream_with_context
 from translit import normalize, variants, roots, headword_hits
 
 ROOT = Path(__file__).resolve().parent
@@ -12,6 +12,12 @@ SOURCE_NAMES = {
     "yaz": "С.Чойжилжав — Монгол үгсийн язгуурын толь",
 }
 SOURCE_SHORT = {"norjin": "Норжин", "yaz": "Язгуурын"}
+
+# GitHub release assets: Vercel source bundle-д 150MB PDF оруулахгүйн тулд.
+RELEASE_PDFS = {
+    "norjin": "https://github.com/khishigjargalerdenedalai-creator/Mongolian-dictionary/releases/download/pdf-v1/norjin.pdf",
+    "yaz": "https://github.com/khishigjargalerdenedalai-creator/Mongolian-dictionary/releases/download/pdf-v1/yaz.pdf",
+}
 
 app = Flask(__name__)
 app.config["JSON_AS_ASCII"] = False
@@ -167,14 +173,57 @@ def page_view(source, page):
     conn.close()
     if not row:
         abort(404)
-    has_pdf = os.path.exists(ROOT / "public" / f"{source}.pdf")
+    local_pdf = ROOT / "public" / f"{source}.pdf"
+    if local_pdf.exists():
+        pdf_url = f"/{source}.pdf"
+        download_url = pdf_url
+    else:
+        pdf_url = f"/pdf/{source}"
+        download_url = RELEASE_PDFS.get(source, "")
     return render_template(
         "page.html", row=row, source=source,
         source_name=SOURCE_NAMES[source],
-        pdf_url=f"/{source}.pdf",
-        has_pdf=has_pdf,
+        pdf_url=pdf_url, download_url=download_url,
+        has_pdf=bool(download_url),
         q=request.args.get("q", ""), meta=meta,
     )
+
+
+@app.route("/pdf/<source>")
+def pdf_proxy(source):
+    url = RELEASE_PDFS.get(source)
+    if not url:
+        abort(404)
+    headers = {}
+    rng = request.headers.get("Range")
+    if rng:
+        headers["Range"] = rng
+    try:
+        upstream = urllib.request.urlopen(
+            urllib.request.Request(url, headers=headers), timeout=60
+        )
+    except Exception:
+        abort(404)
+    out_headers = {}
+    for h in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+        v = upstream.headers.get(h)
+        if v:
+            out_headers[h] = v
+    out_headers.setdefault("Content-Type", "application/pdf")
+    out_headers["Accept-Ranges"] = "bytes"
+    out_headers["Cache-Control"] = "public, max-age=3600"
+
+    def generate():
+        try:
+            while True:
+                chunk = upstream.read(256 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            upstream.close()
+
+    return Response(stream_with_context(generate()), status=upstream.status, headers=out_headers)
 
 
 @app.route("/norjin.pdf")
