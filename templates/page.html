@@ -11,7 +11,14 @@
 
 <div class="page-grid">
   <div class="page-image">
-    <img src="{{ image_url }}" alt="PDF хуудас {{ row['page_pdf'] }}">
+    {% if has_image %}
+      <img src="{{ image_url }}" alt="PDF хуудас {{ row['page_pdf'] }}">
+    {% else %}
+      <div class="no-image">
+        PDF хуудасны зураг энэ сервер дээр байхгүй. Хуудасны дугаарыг ашиглан
+        PDF-ээс нээнэ үү.
+      </div>
+    {% endif %}
   </div>
   <div class="page-text">
     <h2>Хуудасны мэдээлэл</h2>

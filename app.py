@@ -1,8 +1,14 @@
 import os, sqlite3
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 from flask import Flask, request, render_template, abort, Response, jsonify, url_for
-import fitz
+
+try:
+    import fitz
+except Exception:
+    fitz = None
+
 from translit import normalize, variants, roots, headword_hits
 
 ROOT = Path(__file__).resolve().parent
@@ -25,7 +31,9 @@ app.config["JSON_AS_ASCII"] = False
 def connect():
     if not DB.exists():
         raise RuntimeError(f"DB олдсонгүй: {DB}. Эхлээд build_db.py ажиллуулна уу.")
-    conn = sqlite3.connect(DB)
+    # Vercel/серверless орчинд файлын систем read-only байдаг.
+    uri = "file:" + quote(DB.as_posix(), safe="/:") + "?mode=ro&immutable=1"
+    conn = sqlite3.connect(uri, uri=True)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -154,16 +162,20 @@ def page_view(source, page):
     conn.close()
     if not row:
         abort(404)
+    has_image = fitz is not None and os.path.exists(PDFS.get(source, ""))
     return render_template(
         "page.html", row=row, source=source,
         source_name=SOURCE_NAMES[source],
         image_url=url_for("page_image", source=source, page=page),
+        has_image=has_image,
         q=request.args.get("q", ""), meta=meta,
     )
 
 
 @lru_cache(maxsize=48)
 def render_page_png(source, page, dpi=130):
+    if fitz is None:
+        raise RuntimeError("PyMuPDF байхгүй")
     pdf = PDFS[source]
     doc = fitz.open(pdf)
     try:

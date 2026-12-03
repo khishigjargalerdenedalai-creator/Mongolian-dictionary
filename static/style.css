@@ -134,6 +134,7 @@ mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3
 .page-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 22px; align-items: start; padding-bottom: 50px; }
 .page-image, .page-text { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
 .page-image img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.no-image { padding: 28px 18px; color: var(--muted); background: #f8f9fb; border-radius: 10px; font-size: 14px; }
 .page-text h2 { font-size: 16px; margin: 2px 0 10px; }
 .page-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 16px; font-size: 14px; }
 .page-meta dt { color: var(--muted); }

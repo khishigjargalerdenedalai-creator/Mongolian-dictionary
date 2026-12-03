@@ -79,6 +79,16 @@ python app.py
 - `templates/` — HTML
 - `static/style.css` — дизайн
 
+## Vercel дээр
+
+- Vercel Flask-ийг `app.py`-аас автоматаар танина; `vercel.json` шаардлагагүй.
+- `data/word_search.db` repo-д байгаа тул хайлт ажиллана.
+- Vercel дээр PDF файлууд байхгүй тул **PDF хуудасны зураг** ажиллахгүй;
+  хуудасны дугаар, OCR текст ажиллана.
+- Статик CSS-ийг Vercel-д зориулж `public/static/style.css`-д давхар хадгалсан.
+- 500 алдаа гарвал Vercel Project → Deployments → Functions logs-оос
+  `sqlite3`, `DB`, `PyMuPDF` гэсэн мөрүүдийг шалгана.
+
 ## Анхаарах
 
 OCR нь скан чанараас шалтгаалж алдаатай. Ялангуяа “ойролцоо” гэсэн илэрцийг PDF хуудас дээр нүдээр баталгаажуулна.
