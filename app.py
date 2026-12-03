@@ -2,7 +2,7 @@ import os, sqlite3
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
-from flask import Flask, request, render_template, abort, Response, jsonify, url_for
+from flask import Flask, request, render_template, abort, Response, jsonify, url_for, send_file
 
 try:
     import fitz
@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent
 DB = ROOT / "data" / "word_search.db"
 
 PDFS = {
-    "norjin": os.environ.get("NORJIN_PDF", r"D:\Books\toli\Ц.Норжин Монгол хэлний толь.pdf"),
-    "yaz": os.environ.get("YZ_PDF", r"D:\Books\toli\Yazguuriin toli.pdf"),
+    "norjin": os.environ.get("NORJIN_PDF", str(ROOT / "data" / "norjin_compressed.pdf")),
+    "yaz": os.environ.get("YZ_PDF", str(ROOT / "data" / "yaz_compressed.pdf")),
 }
 SOURCE_NAMES = {
     "norjin": "Ц.Норжин — Монгол хэлний толь",
@@ -179,11 +179,12 @@ def page_view(source, page):
     if not row:
         abort(404)
     has_image = fitz is not None and os.path.exists(PDFS.get(source, ""))
+    has_pdf = os.path.exists(ROOT / "public" / f"{source}.pdf")
     return render_template(
         "page.html", row=row, source=source,
         source_name=SOURCE_NAMES[source],
         image_url=url_for("page_image", source=source, page=page),
-        has_image=has_image,
+        has_image=has_image, has_pdf=has_pdf,
         q=request.args.get("q", ""), meta=meta,
     )
 
@@ -211,6 +212,22 @@ def page_image(source, page):
     except Exception:
         abort(404)
     return Response(data, mimetype="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.route("/norjin.pdf")
+def norjin_pdf():
+    p = ROOT / "public" / "norjin.pdf"
+    if not p.exists():
+        abort(404)
+    return send_file(p, as_attachment=True, download_name="Norjin-Mongolian-Dictionary.pdf")
+
+
+@app.route("/yaz.pdf")
+def yaz_pdf():
+    p = ROOT / "public" / "yaz.pdf"
+    if not p.exists():
+        abort(404)
+    return send_file(p, as_attachment=True, download_name="Yazguuriin-Mongolian-Root-Dictionary.pdf")
 
 
 @app.route("/api/search")

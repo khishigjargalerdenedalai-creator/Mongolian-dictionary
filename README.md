@@ -83,11 +83,24 @@ python app.py
 
 - Vercel Flask-ийг `app.py`-аас автоматаар танина; `vercel.json` шаардлагагүй.
 - `data/word_search.db` repo-д байгаа тул хайлт ажиллана.
-- Vercel дээр PDF файлууд байхгүй тул **PDF хуудасны зураг** ажиллахгүй;
-  хуудасны дугаар, OCR текст ажиллана.
+- `data/norjin_compressed.pdf`, `data/yaz_compressed.pdf` нь 1-bit Group4
+  шахсан PDF. Vercel дээр хуудасны зураг үүнээс render хийнэ.
+- `public/norjin.pdf`, `public/yaz.pdf` нь шууд татах хуулбар.
 - Статик CSS-ийг Vercel-д зориулж `public/static/style.css`-д давхар хадгалсан.
 - 500 алдаа гарвал Vercel Project → Deployments → Functions logs-оос
   `sqlite3`, `DB`, `PyMuPDF` гэсэн мөрүүдийг шалгана.
+
+## PDF шахалт
+
+Эх PDF-үүдээс хөнгөн хувилбар үүсгэх:
+
+```bat
+pip install img2pdf
+python compress_pdfs.py
+```
+
+Энэ нь Norjin-ийг 160 dpi, Yazguuriin-ийг 200 dpi 1-bit Group4 болгоно.
+
 
 ## Анхаарах
 
