@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "app.py": {
-      "includeFiles": "{data/word_search.db,templates/**,static/**}"
+      "includeFiles": "{data/word_search.db,data/page_index.json,templates/**,static/**}"
     }
   },
   "headers": [

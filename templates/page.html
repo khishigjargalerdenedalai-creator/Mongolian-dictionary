@@ -7,26 +7,14 @@
     <h1>PDF хуудас {{ row['page_pdf'] }}{% if row['page_printed'] %} · хэвлэмэл {{ row['page_printed'] }}{% endif %}</h1>
   </div>
   <div class="page-actions">
-    {% if has_pdf %}
-      <a class="button" href="{{ download_url }}" target="_blank" rel="noopener">PDF татах</a>
-    {% endif %}
-    <a class="button" id="download-image" href="#" download="page-{{ row['page_pdf'] }}.png" hidden>Зураг татах</a>
+    <a class="button" href="{{ img_url }}" download="page-{{ row['page_pdf'] }}.webp">Зураг татах</a>
     <a class="button" href="{{ url_for('index', q=q) if q else url_for('index') }}">← Хайлт руу буцах</a>
   </div>
 </section>
 
 <div class="page-grid">
   <div class="page-image">
-    {% if has_pdf %}
-      <div class="pdf-frame">
-        <canvas id="pdf-canvas"></canvas>
-        <div id="pdf-status" class="pdf-status">PDF ачаалж байна…</div>
-      </div>
-    {% else %}
-      <div class="no-image">
-        PDF файл энэ сервер дээр байхгүй.
-      </div>
-    {% endif %}
+    <img class="scan" src="{{ img_url }}" alt="PDF хуудас {{ row['page_pdf'] }}" loading="eager">
   </div>
   <div class="page-text">
     <h2>Хуудасны мэдээлэл</h2>
@@ -42,40 +30,4 @@
   </div>
 </div>
 
-{% if has_pdf %}
-<script src="{{ url_for('static', filename='pdfjs/pdf.min.js') }}"></script>
-<script>
-(function () {
-  const canvas = document.getElementById('pdf-canvas');
-  const status = document.getElementById('pdf-status');
-  const dl = document.getElementById('download-image');
-  if (!canvas || !window.pdfjsLib) {
-    if (status) status.textContent = 'PDF.js ачаалагдсангүй.';
-    return;
-  }
-  const pdfUrl = {{ pdf_url|tojson }};
-  const pageNo = {{ row['page_pdf'] }};
-  pdfjsLib.GlobalWorkerOptions.workerSrc = '/static/pdfjs/pdf.worker.min.js';
-
-  pdfjsLib.getDocument(pdfUrl).promise.then(function (pdf) {
-    status.textContent = 'PDF хуудас ' + pageNo + ' ачаалж байна…';
-    return pdf.getPage(pageNo);
-  }).then(function (page) {
-    const base = page.getViewport({ scale: 1 });
-    const width = Math.max(320, canvas.parentElement.clientWidth || 900);
-    const scale = Math.min(2.0, width / base.width);
-    const viewport = page.getViewport({ scale: scale });
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
-  }).then(function () {
-    status.textContent = '';
-    dl.hidden = false;
-    dl.href = canvas.toDataURL('image/png');
-  }).catch(function (err) {
-    status.textContent = 'PDF ачаалахад алдаа: ' + err.message;
-  });
-})();
-</script>
-{% endif %}
 {% endblock %}

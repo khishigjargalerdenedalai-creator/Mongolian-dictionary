@@ -1,11 +1,23 @@
-import os, sqlite3, urllib.request
+import json, os, sqlite3, urllib.request
 from pathlib import Path
 from urllib.parse import quote
-from flask import Flask, request, render_template, abort, jsonify, url_for, send_file, Response, stream_with_context
+from flask import Flask, request, render_template, abort, jsonify, send_file, Response, stream_with_context
 from translit import normalize, variants, roots, headword_hits
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / "data" / "word_search.db"
+PAGE_INDEX_PATH = ROOT / "data" / "page_index.json"
+PAGE_PACK_LOCAL = ROOT / "data" / "pages"
+
+# Хуудас бүрийн саарал WebP зураг нэг pack файлд; index нь offset/length.
+PAGE_PACK_REMOTE = {
+    "norjin": "https://github.com/khishigjargalerdenedalai-creator/Mongolian-dictionary/releases/download/pages-v1/norjin_pages.bin",
+    "yaz": "https://github.com/khishigjargalerdenedalai-creator/Mongolian-dictionary/releases/download/pages-v1/yaz_pages.bin",
+}
+PAGE_INDEX = {}
+if PAGE_INDEX_PATH.exists():
+    with open(PAGE_INDEX_PATH, encoding="utf-8") as _f:
+        PAGE_INDEX = json.load(_f)
 
 SOURCE_NAMES = {
     "norjin": "Ц.Норжин — Монгол хэлний толь",
@@ -173,73 +185,41 @@ def page_view(source, page):
     conn.close()
     if not row:
         abort(404)
-    local_pdf = ROOT / "public" / f"{source}.pdf"
-    if local_pdf.exists():
-        pdf_url = f"/{source}.pdf"
-        download_url = pdf_url
-    else:
-        pdf_url = f"/pdf/{source}"
-        download_url = RELEASE_PDFS.get(source, "")
     return render_template(
         "page.html", row=row, source=source,
         source_name=SOURCE_NAMES[source],
-        pdf_url=pdf_url, download_url=download_url,
-        has_pdf=bool(download_url),
+        img_url=f"/img/{source}/{page}",
         q=request.args.get("q", ""), meta=meta,
     )
 
 
-@app.route("/pdf/<source>")
-def pdf_proxy(source):
-    url = RELEASE_PDFS.get(source)
-    if not url:
+@app.route("/img/<source>/<int:page>")
+def page_img(source, page):
+    entry = PAGE_INDEX.get(source, {}).get(str(page))
+    if not entry:
         abort(404)
-    headers = {}
-    rng = request.headers.get("Range")
-    if rng:
-        headers["Range"] = rng
-    try:
-        upstream = urllib.request.urlopen(
-            urllib.request.Request(url, headers=headers), timeout=60
-        )
-    except Exception:
-        abort(404)
-    out_headers = {}
-    for h in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
-        v = upstream.headers.get(h)
-        if v:
-            out_headers[h] = v
-    out_headers.setdefault("Content-Type", "application/pdf")
-    out_headers["Accept-Ranges"] = "bytes"
-    out_headers["Cache-Control"] = "public, max-age=3600"
-
-    def generate():
+    off, length = entry
+    local = PAGE_PACK_LOCAL / f"{source}_pages.bin"
+    if local.exists():
+        with open(local, "rb") as f:
+            f.seek(off)
+            data = f.read(length)
+    else:
+        url = PAGE_PACK_REMOTE.get(source)
+        if not url:
+            abort(404)
+        req = urllib.request.Request(url, headers={"Range": f"bytes={off}-{off + length - 1}"})
         try:
-            while True:
-                chunk = upstream.read(256 * 1024)
-                if not chunk:
-                    break
-                yield chunk
-        finally:
-            upstream.close()
-
-    return Response(stream_with_context(generate()), status=upstream.status, headers=out_headers)
-
-
-@app.route("/norjin.pdf")
-def norjin_pdf():
-    p = ROOT / "public" / "norjin.pdf"
-    if not p.exists():
-        abort(404)
-    return send_file(p, as_attachment=True, download_name="Norjin-Mongolian-Dictionary.pdf")
-
-
-@app.route("/yaz.pdf")
-def yaz_pdf():
-    p = ROOT / "public" / "yaz.pdf"
-    if not p.exists():
-        abort(404)
-    return send_file(p, as_attachment=True, download_name="Yazguuriin-Mongolian-Root-Dictionary.pdf")
+            with urllib.request.urlopen(req, timeout=30) as r:
+                if r.status != 206:
+                    abort(502)
+                data = r.read()
+        except Exception:
+            abort(502)
+    return Response(
+        data, mimetype="image/webp",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @app.route("/api/search")
