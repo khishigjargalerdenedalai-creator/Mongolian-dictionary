@@ -67,6 +67,89 @@ def roots(word: str) -> list[str]:
     return sorted({x for x in out if len(x) >= 5}, key=len, reverse=True)
 
 
+# ---- Кирилл → галиг -------------------------------------------------
+
+CYR_BACK = set("аоуы")
+CYR_FRONT = set("эиөүеёюя")
+CYR_VOWELS = CYR_BACK | CYR_FRONT | set("аеёиоуыэюя")
+
+_CYR_BASE = {
+    "а": "a", "э": "e", "и": "i", "о": "o", "у": "u", "ө": "ö", "ү": "ü", "ы": "i",
+    "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo", "ж": "ǰ", "з": "ǰ",
+    "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "п": "p", "р": "r", "с": "s",
+    "т": "t", "ф": "f", "ц": "č", "ч": "č", "ш": "š", "щ": "šč", "ъ": "", "ь": "",
+    "ю": "yu", "я": "ya", "ӊ": "ŋ", "ң": "ŋ",
+}
+
+
+def has_cyrillic(text: str) -> bool:
+    return bool(re.search(r"[А-Яа-яЁёӨөҮү]", text or ""))
+
+
+def cyr_word(word: str) -> str:
+    """Нэг кирилл үгийг монгол бичгийн галиг руу ойролцоогоор хөрвүүлнэ."""
+    w = word.lower()
+    back = sum(1 for c in w if c in CYR_BACK)
+    front = sum(1 for c in w if c in CYR_FRONT)
+    is_front = front > back
+    out = []
+    i = 0
+    while i < len(w):
+        ch = w[i]
+        if ch == "н" and i + 1 < len(w) and w[i + 1] == "г":
+            out.append("ŋ")
+            i += 2
+            continue
+        if ch == "х":
+            out.append("k" if is_front else "q")
+            i += 1
+            continue
+        if ch == "г":
+            out.append("g" if is_front else "γ")
+            i += 1
+            continue
+        if ch == "е":
+            prev = w[i - 1] if i > 0 else ""
+            out.append("ye" if (i == 0 or prev in CYR_VOWELS or prev in "ъь") else "e")
+            i += 1
+            continue
+        v = _CYR_BASE.get(ch)
+        if v is None:
+            out.append(ch)
+        else:
+            out.append(v)
+        i += 1
+    return "".join(out)
+
+
+def cyr_to_scholar(text: str) -> str:
+    """Кирилл текстийг галиг руу хөрвүүлнэ; кирилл бус хэсгийг хэвээр үлдээнэ."""
+    if not text:
+        return text
+    return re.sub(r"[А-Яа-яЁёӨөҮүҢң]+",
+                  lambda m: cyr_word(m.group(0)), text)
+
+
+_LONG = [("аа", "a"), ("ээ", "e"), ("ии", "i"), ("оо", "o"), ("уу", "u"),
+         ("өө", "ö"), ("үү", "ü"), ("ыы", "i"), ("яа", "ya"), ("юу", "yu")]
+
+
+def cyr_search_forms(text: str) -> list[str]:
+    """Кирилл хайлтаас үүсэх боломжит галиг хэлбэрүүд (урт эгшгийн хувилбартай)."""
+    base = cyr_to_scholar(text)
+    forms = {base}
+    collapsed = base
+    for a, b in _LONG:
+        collapsed = collapsed.replace(a, b)
+    forms.add(collapsed)
+    # урт эгшгийг VγV / VgV хэлбэрээр задлах
+    for a, b in _LONG:
+        if a in base:
+            for g in ("γ", "g"):
+                forms.add(base.replace(a, b + g + b))
+    return sorted({f for f in forms if len(normalize(f)) >= 2}, key=len, reverse=True)
+
+
 def headword_hits(text: str, terms: list[str]) -> int:
     """Мөрүүдийн эхэнд (толгой үг шиг) тохиолдсон тоо."""
     if not terms:

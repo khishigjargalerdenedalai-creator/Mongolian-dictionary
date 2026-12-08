@@ -20,11 +20,14 @@
 <section class="panel">
   <h2>Хэрхэн хайх вэ</h2>
   <p>
-    Үгээ <b>судлаачдын галигаар</b> бичнэ. OCR-ийн <code>q/k</code>, <code>γ/g</code>,
-    <code>č/c</code>, <code>ǰ/j/z</code>, <code>ö/o</code>, <code>ü/u</code> хувилбаруудыг
-    систем автоматаар туршина.
+    Үгээ <b>судлаачдын галигаар</b> эсвэл <b>кириллээр</b> бичнэ. Кирилл хайлтыг
+    систем галиг руу хөрвүүлж, OCR-ийн <code>q/k</code>, <code>γ/g</code>,
+    <code>č/c</code>, <code>ǰ/j/z</code>, <code>ö/o</code>, <code>ü/u</code>
+    хувилбаруудыг автоматаар туршина.
   </p>
   <div class="chips">
+    <a href="{{ url_for('index', q='жамбулжахуй') }}">жамбулжахуй (кирилл)</a>
+    <a href="{{ url_for('index', q='мэрэгч') }}">мэрэгч (кирилл)</a>
     <a href="{{ url_for('index', q='ǰanggi') }}">ǰanggi</a>
     <a href="{{ url_for('index', q='mösiyeküi') }}">mösiyeküi</a>
     <a href="{{ url_for('index', q='qadangγadqa') }}">qadangγadqa</a>
@@ -66,6 +69,7 @@
     <span class="eyebrow">Хайлт</span>
     <h1>“{{ q }}”</h1>
     <p class="muted">
+      {% if converted %}Кириллээс хөрвүүлсэн: <code>{{ converted }}</code> · {% endif %}
       {% if base %}Нормалжсан түлхүүр: <code>{{ base }}</code> · {% endif %}
       {{ results|length }} илэрц
       {% if source %} · {{ source_names.get(source, source) }}{% endif %}

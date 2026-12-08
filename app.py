@@ -1,8 +1,9 @@
-import json, os, sqlite3, urllib.request
+import difflib, json, os, sqlite3, urllib.request
 from pathlib import Path
 from urllib.parse import quote
 from flask import Flask, request, render_template, abort, jsonify, send_file, Response, stream_with_context
-from translit import normalize, variants, roots, headword_hits
+from translit import (normalize, variants, roots, headword_hits,
+                      has_cyrillic, cyr_search_forms, cyr_to_scholar)
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / "data" / "word_search.db"
@@ -60,12 +61,18 @@ def fts_ids(conn, term, prefix=False, source=None):
 
 
 def search(q, source=None, limit=80):
-    base = normalize(q)
+    is_cyr = has_cyrillic(q)
+    forms = cyr_search_forms(q) if is_cyr else [q]
+    base = normalize(forms[0] if forms else q)
     if len(base) < 2:
         return [], base
     conn = connect()
-    full = variants(q)
-    root_terms = roots(q)
+    full, root_terms = [], []
+    for f in forms:
+        full.extend(variants(f))
+        root_terms.extend(roots(f))
+    full = list(dict.fromkeys(x for x in full if x))
+    root_terms = list(dict.fromkeys(x for x in root_terms if x))
     scores = {}
     types = {}
 
@@ -91,6 +98,38 @@ def search(q, source=None, limit=80):
             add(fts_ids(conn, p, True, source), 25, "ойролцоо")
 
     if not scores:
+        # 4 үсгийн эхлэл + ойролцоо тулгалт (урт эгшиг/зөв бичгийн зөрүүг тооцно)
+        prefs = sorted({v[:4] for v in full if len(v) >= 4})
+        cand = set()
+        for p in prefs:
+            cand |= set(fts_ids(conn, p, True, source))
+        if cand:
+            ids = list(cand)[:800]
+            ph = ",".join("?" for _ in ids)
+            rows = conn.execute(
+                f"SELECT id, tokens FROM pages WHERE id IN ({ph})", ids
+            ).fetchall()
+            best = {}
+            for row in rows:
+                toks = (row["tokens"] or "").split()[:500]
+                ratio = 0.0
+                for q in full:
+                    for t in toks:
+                        if abs(len(t) - len(q)) > 4:
+                            continue
+                        r = difflib.SequenceMatcher(None, q, t).ratio()
+                        if r > ratio:
+                            ratio = r
+                            if ratio > 0.95:
+                                break
+                    if ratio > 0.95:
+                        break
+                if ratio >= 0.72:
+                    best[row["id"]] = ratio
+            for pid, ratio in sorted(best.items(), key=lambda x: -x[1])[:limit]:
+                add([pid], 20 + ratio * 20, "ойролцоо")
+
+    if not scores:
         # OCR-д зай/үсэг хуваагдсан тохиолдолд compact substring
         if len(base) >= 5:
             sql = "SELECT id FROM pages WHERE norm LIKE ?"
@@ -99,6 +138,15 @@ def search(q, source=None, limit=80):
                 sql += " AND source=?"
                 args.append(source)
             add([r[0] for r in conn.execute(sql, args)], 22, "ойролцоо")
+
+    if not scores and is_cyr:
+        # OCR текст доторх шууд кирилл хэсэг (тохиолдвол)
+        sql = "SELECT id FROM pages WHERE text LIKE ?"
+        args = [f"%{q.strip()}%"]
+        if source:
+            sql += " AND source=?"
+            args.append(source)
+        add([r[0] for r in conn.execute(sql, args)], 15, "кирилл бичиг")
 
     if not scores:
         conn.close()
@@ -167,9 +215,10 @@ def index():
     grouped = {}
     for r in results:
         grouped.setdefault(r["source"], []).append(r)
+    converted = cyr_to_scholar(q) if has_cyrillic(q) else ""
     return render_template(
         "index.html", q=q, source=source or "", results=results, grouped=grouped,
-        base=base, meta=meta, source_names=SOURCE_NAMES,
+        base=base, converted=converted, meta=meta, source_names=SOURCE_NAMES,
     )
 
 
