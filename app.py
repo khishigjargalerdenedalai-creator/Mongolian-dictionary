@@ -63,7 +63,7 @@ def fts_ids(conn, term, prefix=False, source=None):
 def search(q, source=None, limit=80):
     is_cyr = has_cyrillic(q)
     forms = cyr_search_forms(q) if is_cyr else [q]
-    base = normalize(forms[0] if forms else q)
+    base = normalize(cyr_to_scholar(q)) if is_cyr else normalize(q)
     if len(base) < 2:
         return [], base
     conn = connect()

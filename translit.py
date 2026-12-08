@@ -134,8 +134,16 @@ _LONG = [("аа", "a"), ("ээ", "e"), ("ии", "i"), ("оо", "o"), ("уу", "u
          ("өө", "ö"), ("үү", "ü"), ("ыы", "i"), ("яа", "ya"), ("юу", "yu")]
 
 
+_CONSONANTS = "bcdfgklmnprstvzščǰγ"
+
+
 def cyr_search_forms(text: str) -> list[str]:
-    """Кирилл хайлтаас үүсэх боломжит галиг хэлбэрүүд (урт эгшгийн хувилбартай)."""
+    """Кирилл хайлтаас үүсэх боломжит галиг хэлбэрүүд.
+
+    Урт эгшгийн хувилбар (уу → u / uγu), гийгүүлэгчийн дунд орсон эгшиг
+    (бүтмээр → бүтэмээр), хураангуйлсан эхний урт эгшгийн (уул → aγul)
+    хувилбаруудыг нэмнэ.
+    """
     base = cyr_to_scholar(text)
     forms = {base}
     collapsed = base
@@ -147,6 +155,18 @@ def cyr_search_forms(text: str) -> list[str]:
         if a in base:
             for g in ("γ", "g"):
                 forms.add(base.replace(a, b + g + b))
+    # гийгүүлэгчийн дунд орсон эгшиг: bütmeer → bütemeer
+    m = re.search(rf"([{_CONSONANTS}])([{_CONSONANTS}])", collapsed)
+    if m:
+        forms.add(collapsed[:m.start() + 1] + "e" + collapsed[m.start() + 1:])
+    # хураангуйлсан эхний урт эгшиг: uulni → aγulni / uγulni
+    m = re.match(r"([aoeuöü])\1", collapsed)
+    if m:
+        v = m.group(1)
+        rest = collapsed[2:]
+        front = v in "öüe"
+        for pre in ((("eγ" + v) if front else ("aγ" + v)), v + "γ" + v):
+            forms.add(pre + rest)
     return sorted({f for f in forms if len(normalize(f)) >= 2}, key=len, reverse=True)
 
 
