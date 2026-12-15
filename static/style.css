@@ -138,6 +138,9 @@ mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3
 img.scan { width: 100%; height: auto; display: block; border-radius: 10px; background: #fff; }
 .no-image { padding: 28px 18px; color: var(--muted); background: #f8f9fb; border-radius: 10px; font-size: 14px; }
 .page-text h2 { font-size: 16px; margin: 2px 0 10px; }
+.page-text h2.section-gap { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.word-meta dd.script { font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif; font-size: 18px; }
+.word-snippet { background: #f8f9fb; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #344054; overflow-wrap: anywhere; }
 .page-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 16px; font-size: 14px; }
 .page-meta dt { color: var(--muted); }
 .page-meta dd { margin: 0; font-weight: 600; }

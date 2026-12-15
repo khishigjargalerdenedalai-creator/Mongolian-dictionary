@@ -17,7 +17,26 @@
     <img class="scan" src="{{ img_url }}" alt="PDF хуудас {{ row['page_pdf'] }}" loading="eager">
   </div>
   <div class="page-text">
+    {% if info %}
+    <h2>Үгний мэдээлэл</h2>
+    <dl class="page-meta word-meta">
+      <dt>Хайсан үг</dt><dd>{{ info.q }}</dd>
+      <dt>Төрөл</dt><dd>{{ info.kind }}</dd>
+      <dt>Судлаачдын галиг</dt><dd>{{ info.scholar or '—' }}</dd>
+      <dt>Кирилл бичиг</dt><dd>{{ info.cyr or '—' }}</dd>
+      <dt>Монгол бичиг</dt><dd class="script">{{ info.mongol or '—' }}</dd>
+      <dt>Хайлтын түлхүүр</dt><dd><code>{{ info.base or '—' }}</code></dd>
+      {% if info.match %}
+      <dt>Хуудсан дээрх тохирол</dt><dd><code>{{ info.match }}</code></dd>
+      {% endif %}
+    </dl>
+    {% if info.snippet %}
+    <p class="word-snippet">{{ info.snippet|safe }}</p>
+    {% endif %}
+    <h2 class="section-gap">Хуудасны мэдээлэл</h2>
+    {% else %}
     <h2>Хуудасны мэдээлэл</h2>
+    {% endif %}
     <dl class="page-meta">
       <dt>Толь</dt><dd>{{ source_name }}</dd>
       <dt>PDF хуудас</dt><dd>{{ row['page_pdf'] }}</dd>

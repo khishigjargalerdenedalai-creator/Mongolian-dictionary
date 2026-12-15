@@ -1,7 +1,8 @@
-import difflib, json, os, sqlite3, urllib.request
+import difflib, json, os, re, sqlite3, urllib.request
 from pathlib import Path
 from urllib.parse import quote
-from flask import Flask, request, render_template, abort, jsonify, send_file, Response, stream_with_context
+from flask import Flask, request, render_template, abort, jsonify, Response, stream_with_context
+from markupsafe import Markup, escape
 from translit import (normalize, variants, roots, headword_hits,
                       has_cyrillic, cyr_search_forms, cyr_to_scholar)
 
@@ -9,6 +10,7 @@ ROOT = Path(__file__).resolve().parent
 DB = ROOT / "data" / "word_search.db"
 PAGE_INDEX_PATH = ROOT / "data" / "page_index.json"
 PAGE_PACK_LOCAL = ROOT / "data" / "pages"
+WORD_LEXICON_PATH = ROOT / "data" / "khudam_lexicon.json"
 
 # Хуудас бүрийн саарал WebP зураг нэг pack файлд; index нь offset/length.
 PAGE_PACK_REMOTE = {
@@ -185,6 +187,77 @@ def search(q, source=None, limit=80):
     return out[:limit], base
 
 
+_word_lexicon = None
+
+
+def word_lexicon():
+    global _word_lexicon
+    if _word_lexicon is None:
+        if WORD_LEXICON_PATH.exists():
+            with open(WORD_LEXICON_PATH, encoding="utf-8") as f:
+                _word_lexicon = json.load(f)
+        else:
+            _word_lexicon = {"by_cyr": {}, "by_latin": {}}
+    return _word_lexicon
+
+
+def _match_on_page(q, text):
+    """Тухайн хуудсан дээрх хайсан үгтэй тохирсон эхний хэсгийг олно."""
+    if not text:
+        return None, None
+    forms = cyr_search_forms(q) if has_cyrillic(q) else [q]
+    terms = []
+    for f in forms:
+        terms += variants(f) + roots(f)
+    terms = [t for t in dict.fromkeys(terms) if len(t) >= 3]
+    toks = re.findall(r"[A-Za-z\u0100-\u017F]{2,}", text)
+    found = None
+    for t in sorted(terms, key=len, reverse=True):
+        for tok in toks:
+            lt = tok.lower()
+            if lt.startswith(t) or (len(t) >= 5 and len(lt) >= 5 and t.startswith(lt[:5])):
+                found = tok
+                break
+        if found:
+            break
+    if not found:
+        return None, None
+    idx = text.find(found)
+    s = max(0, idx - 90)
+    e = min(len(text), idx + len(found) + 140)
+    raw = re.sub(r"\s+", " ", text[s:e]).strip()
+    snippet = Markup(str(escape(raw)).replace(str(escape(found)), f"<mark>{escape(found)}</mark>", 1))
+    return found, snippet
+
+
+def word_info(q, text):
+    q = (q or "").strip()
+    if not q:
+        return None
+    is_cyr = has_cyrillic(q)
+    scholar = cyr_to_scholar(q) if is_cyr else q
+    lex = word_lexicon()
+    if is_cyr:
+        mongol = lex.get("by_cyr", {}).get(q.lower(), "")
+        cyr_form = q
+        kind = "Кирилл бичиг"
+    else:
+        mongol = lex.get("by_latin", {}).get(normalize(q), "")
+        cyr_form = ""
+        kind = "Судлаачдын галиг" if re.search(r"[āēīōūǰčšγŋöü]", q) else "Латин бичиг"
+    match, snippet = _match_on_page(q, text)
+    return {
+        "q": q,
+        "kind": kind,
+        "scholar": scholar,
+        "cyr": cyr_form,
+        "mongol": mongol,
+        "base": normalize(scholar),
+        "match": match,
+        "snippet": snippet,
+    }
+
+
 @app.after_request
 def no_cache_html(response):
     # Vercel/CDN дээр хуучин 500 хуудас кэшлэгдэхээс сэргийлнэ.
@@ -234,11 +307,13 @@ def page_view(source, page):
     conn.close()
     if not row:
         abort(404)
+    q = request.args.get("q", "")
     return render_template(
         "page.html", row=row, source=source,
         source_name=SOURCE_NAMES[source],
         img_url=f"/img/{source}/{page}",
-        q=request.args.get("q", ""), meta=meta,
+        info=word_info(q, row["text"]),
+        q=q, meta=meta,
     )
 
 
