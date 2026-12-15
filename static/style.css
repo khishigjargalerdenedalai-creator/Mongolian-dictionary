@@ -141,6 +141,8 @@ img.scan { width: 100%; height: auto; display: block; border-radius: 10px; backg
 .page-text h2.section-gap { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
 .word-meta dd.script { font-family: "Mongolian Baiti", "Noto Sans Mongolian", serif; font-size: 18px; }
 .word-snippet { background: #f8f9fb; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #344054; overflow-wrap: anywhere; }
+.gloss-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.gloss { background: #eef5f3; border: 1px solid #d8e8e4; color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 500; }
 .page-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 16px; font-size: 14px; }
 .page-meta dt { color: var(--muted); }
 .page-meta dd { margin: 0; font-weight: 600; }

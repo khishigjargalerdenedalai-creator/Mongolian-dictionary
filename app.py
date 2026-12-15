@@ -48,6 +48,16 @@ def connect():
     return conn
 
 
+def cyr_gloss_pages(conn, term, prefix=False):
+    """Норжин толийн хаалтан доторх кирилл тайлбараас хайна."""
+    q = term + ("*" if prefix else "")
+    try:
+        return [r[0] for r in conn.execute(
+            "SELECT page_id FROM cyr_fts WHERE cyr_fts MATCH ?", (q,))]
+    except sqlite3.OperationalError:
+        return []
+
+
 def fts_ids(conn, term, prefix=False, source=None):
     q = term + ("*" if prefix else "")
     sql = "SELECT rowid FROM pages_fts WHERE pages_fts MATCH ?"
@@ -92,6 +102,13 @@ def search(q, source=None, limit=80):
         if len(term) < 4:
             continue
         add(fts_ids(conn, term, True, source), 45 + len(term), "үндэс")
+
+    if is_cyr:
+        # Норжин толийн хаалтан доторх кирилл тайлбар (толгой үгийн кирилл хэлбэр)
+        for w in re.findall(r"[А-Яа-яЁёӨөҮү]{2,}", q.lower()):
+            add(cyr_gloss_pages(conn, w), 140, "кирилл тайлбар")
+        for w in re.findall(r"[А-Яа-яЁёӨөҮү]{4,}", q.lower()):
+            add(cyr_gloss_pages(conn, w[:4], prefix=True), 60, "кирилл тайлбар (эхлэл)")
 
     if not scores:
         # OCR-ийн эхний 5 үсгээр ойролцоо хайх
@@ -304,6 +321,11 @@ def page_view(source, page):
         "SELECT * FROM pages WHERE source=? AND page_pdf=?", (source, page)
     ).fetchone()
     meta = {r["key"]: r["value"] for r in conn.execute("SELECT key,value FROM meta")}
+    try:
+        glosses = [r[0] for r in conn.execute(
+            "SELECT gloss FROM cyr_glosses WHERE page_id=? ORDER BY rowid", (row["id"],))] if row else []
+    except sqlite3.OperationalError:
+        glosses = []
     conn.close()
     if not row:
         abort(404)
@@ -313,6 +335,7 @@ def page_view(source, page):
         source_name=SOURCE_NAMES[source],
         img_url=f"/img/{source}/{page}",
         info=word_info(q, row["text"]),
+        glosses=glosses,
         q=q, meta=meta,
     )
 

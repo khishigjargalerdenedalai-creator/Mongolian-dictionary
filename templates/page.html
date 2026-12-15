@@ -41,6 +41,10 @@
       <dt>Толь</dt><dd>{{ source_name }}</dd>
       <dt>PDF хуудас</dt><dd>{{ row['page_pdf'] }}</dd>
       <dt>Хэвлэмэл</dt><dd>{{ row['page_printed'] or '—' }}</dd>
+      {% if glosses %}
+      <dt>Кирилл тайлбар</dt>
+      <dd class="gloss-list">{% for g in glosses[:40] %}<span class="gloss">{{ g }}</span>{% endfor %}{% if glosses|length > 40 %} …{% endif %}</dd>
+      {% endif %}
     </dl>
     <details class="ocr-details">
       <summary>OCR текст (шалгах)</summary>
