@@ -14,8 +14,33 @@
 
 <div class="page-grid">
   <div class="page-image">
-    <img class="scan" src="{{ img_url }}" alt="PDF хуудас {{ row['page_pdf'] }}" loading="eager">
+    <div class="zoom-bar">
+      <button type="button" id="zoom-out" class="zoom-btn" title="Жижигрүүлэх">−</button>
+      <span id="zoom-level" class="zoom-level">100%</span>
+      <button type="button" id="zoom-in" class="zoom-btn" title="Томруулах">+</button>
+      <button type="button" id="zoom-reset" class="zoom-btn" title="Анхны хэмжээ">100%</button>
+      <a class="zoom-link" href="{{ img_url }}" target="_blank" rel="noopener">Бүтэн хэмжээ ↗</a>
+    </div>
+    <div class="zoom-frame" id="zoom-frame">
+      <img id="scan-img" class="scan" src="{{ img_url }}" alt="PDF хуудас {{ row['page_pdf'] }}" loading="eager">
+    </div>
+
+    <section class="keyboard-panel">
+      <div class="kb-head">
+        <h2>Гараар бичих</h2>
+        <span class="kb-hint">Судлаачдын галигийн тусгай үсгүүд — дарж бичээд хуулж Word/Excel-д буулгана</span>
+      </div>
+      <textarea id="kb-output" class="kb-output" rows="3" spellcheck="false"
+                placeholder="Энд галигаар бичнэ… (жишээ: ǰambulǰaqui)"></textarea>
+      <div class="kb-actions">
+        <button type="button" id="kb-copy" class="kb-action primary">Хуулах</button>
+        <button type="button" id="kb-clear" class="kb-action">Арилгах</button>
+        <span id="kb-status" class="kb-status"></span>
+      </div>
+      <div id="keyboard" class="keyboard" aria-label="Галигийн виртуал гар"></div>
+    </section>
   </div>
+
   <div class="page-text">
     {% if info %}
     <h2>Үгний мэдээлэл</h2>
@@ -53,4 +78,87 @@
   </div>
 </div>
 
+<script>
+(function () {
+  // ---- Зураг томруулах ----
+  const img = document.getElementById('scan-img');
+  const frame = document.getElementById('zoom-frame');
+  const label = document.getElementById('zoom-level');
+  let zoom = 1;
+  const steps = [1, 1.5, 2, 2.5, 3, 4, 5];
+  function apply() {
+    img.style.width = (zoom * 100) + '%';
+    label.textContent = Math.round(zoom * 100) + '%';
+  }
+  function nearest(dir) {
+    if (dir > 0) return steps.find(s => s > zoom + 0.001) || steps[steps.length - 1];
+    return [...steps].reverse().find(s => s < zoom - 0.001) || steps[0];
+  }
+  document.getElementById('zoom-in').addEventListener('click', () => { zoom = nearest(1); apply(); });
+  document.getElementById('zoom-out').addEventListener('click', () => { zoom = nearest(-1); apply(); });
+  document.getElementById('zoom-reset').addEventListener('click', () => { zoom = 1; apply(); });
+  img.addEventListener('dblclick', () => { zoom = zoom > 1 ? 1 : 2; apply(); });
+
+  // ---- Галигийн виртуал гар ----
+  const rows = [
+    ['a', 'e', 'i', 'o', 'u', 'ö', 'ü'],
+    ['n', 'ng', 'b', 'p', 'm', 'l'],
+    ['q', 'k', 'γ', 'g', 't', 'd'],
+    ['č', 'ǰ', 'y', 'r', 's', 'š'],
+    ['v', 'f', 'z', 'c', 'h', 'w'],
+    ['kh', 'zr', '-', '.', ',', '?'],
+    ['(', ')', ' ', '⌫']
+  ];
+  const out = document.getElementById('kb-output');
+  const status = document.getElementById('kb-status');
+  const kb = document.getElementById('keyboard');
+  rows.forEach(keys => {
+    const row = document.createElement('div');
+    row.className = 'kb-row';
+    keys.forEach(k => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'kb-key' + (k.length > 1 ? ' wide' : '') + (k === '⌫' ? ' back' : '');
+      b.textContent = k === ' ' ? 'зай' : k;
+      b.addEventListener('click', () => {
+        const s = out.selectionStart ?? out.value.length;
+        const e = out.selectionEnd ?? out.value.length;
+        if (k === '⌫') {
+          if (s === e && s > 0) {
+            out.value = out.value.slice(0, s - 1) + out.value.slice(s);
+            out.setSelectionRange(s - 1, s - 1);
+          } else {
+            out.value = out.value.slice(0, s) + out.value.slice(e);
+            out.setSelectionRange(s, s);
+          }
+        } else {
+          out.value = out.value.slice(0, s) + k + out.value.slice(e);
+          out.setSelectionRange(s + k.length, s + k.length);
+        }
+        out.focus();
+        status.textContent = '';
+      });
+      row.appendChild(b);
+    });
+    kb.appendChild(row);
+  });
+
+  document.getElementById('kb-clear').addEventListener('click', () => {
+    out.value = '';
+    out.focus();
+  });
+  document.getElementById('kb-copy').addEventListener('click', async () => {
+    const text = out.value;
+    if (!text) { out.focus(); return; }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (err) {
+      out.select();
+      document.execCommand('copy');
+    }
+    status.textContent = 'Хуулагдлаа ✓';
+    setTimeout(() => { status.textContent = ''; }, 1800);
+  });
+})();
+</script>
 {% endblock %}
